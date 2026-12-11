@@ -18,7 +18,7 @@ It is a demo: all data is stored only in the browser (localStorage), and it ship
 | Goals | One goal with three stages, days recorded, manual "I'm ready" confirmation, pause and resume | Done |
 | Progress | Summary stats, independence trend line, activity calendar, day-by-day table | Done |
 | Care visit summary | One-page printable summary: functional changes, goal, pain and well-being, reflections. Deterministic, flags insufficient data | Done |
-| Healing Space | Guided breathing | Planned |
+| Healing Space | Guided breathing (calm or box, 1–5 min, phases announced for VoiceOver) and 5-4-3-2-1 grounding. Never tracked | Done |
 
 ## Accessibility
 
