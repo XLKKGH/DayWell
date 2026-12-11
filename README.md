@@ -17,7 +17,7 @@ It is a demo: all data is stored only in the browser (localStorage), and it ship
 | Check-in | Pain slider 0–10, sleep, fatigue, mood, optional note. Skipped questions stay blank | Done |
 | Goals | One goal with three stages, days recorded, manual "I'm ready" confirmation, pause and resume | Done |
 | Progress | Summary stats, independence trend line, activity calendar, day-by-day table | Done |
-| Care visit summary | Printable one-page summary for clinicians | Planned |
+| Care visit summary | One-page printable summary: functional changes, goal, pain and well-being, reflections. Deterministic, flags insufficient data | Done |
 | Healing Space | Guided breathing | Planned |
 
 ## Accessibility

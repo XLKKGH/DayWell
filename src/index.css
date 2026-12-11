@@ -63,3 +63,9 @@ input[type="range"].pain.unset::-moz-range-thumb { opacity: 0.45; }
 @media print {
   body { background: #fff; }
 }
+
+@media print {
+  @page { size: letter; margin: 0.5in; }
+  html { font-size: 72%; }
+  main { max-width: none !important; padding: 0 !important; }
+}
