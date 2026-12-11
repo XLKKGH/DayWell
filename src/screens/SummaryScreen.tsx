@@ -1,6 +1,5 @@
 import type { ReactNode, Ref } from 'react'
 import { PageTitle } from '../components/Page'
-import { ACTIVITIES } from '../data/activities'
 import { SCALES } from '../data/checkin'
 import { formatLong, formatShort, todayKey } from '../data/dates'
 import { useStore } from '../data/store'
@@ -72,7 +71,7 @@ export function SummaryScreen({ headingRef, onBack }: { headingRef: Ref<HTMLHead
       <Section id="sum-records" title="Records">
         <p>
           {s.recordedDays} of {s.dates.length} days recorded, including {s.restDays} rest {s.restDays === 1 ? 'day' : 'days'}.{' '}
-          {s.missingDays} {s.missingDays === 1 ? 'day has' : 'days have'} no record. Check-ins on {s.checkinDays} days.
+          {s.missingDays} {s.missingDays === 1 ? 'day has' : 'days have'} no record. Check-ins on {s.checkinDays} days. Flare days marked: {s.flareDays}.
         </p>
       </Section>
 
@@ -82,7 +81,7 @@ export function SummaryScreen({ headingRef, onBack }: { headingRef: Ref<HTMLHead
           <strong>{fmt(l.avgOnOwn)}</strong> ({range(l)}). {changeWords(e.avgOnOwn, l.avgOnOwn)}.
         </p>
         <ul className="mt-3 space-y-3 sm:hidden print:hidden">
-          {ACTIVITIES.map((a) => (
+          {s.activities.map((a) => (
             <li key={a.id} className="rounded-2xl bg-soft p-3">
               <p className="font-semibold">{a.name}: {activityChange(e.activity[a.id], l.activity[a.id])}</p>
               <p className="text-sm"><span className="text-muted">Earlier week:</span> {activityCell(e.activity[a.id])}</p>
@@ -102,7 +101,7 @@ export function SummaryScreen({ headingRef, onBack }: { headingRef: Ref<HTMLHead
               </tr>
             </thead>
             <tbody>
-              {ACTIVITIES.map((a) => (
+              {s.activities.map((a) => (
                 <tr key={a.id} className="border-b border-line align-top">
                   <th scope="row" className="py-2 pr-2 font-medium">{a.name}</th>
                   <td className="py-2 pr-2">{activityCell(e.activity[a.id])}</td>
@@ -186,6 +185,20 @@ export function SummaryScreen({ headingRef, onBack }: { headingRef: Ref<HTMLHead
           </ul>
         ) : (
           <p>No reflections written in this period.</p>
+        )}
+      </Section>
+
+      <Section id="sum-questions" title="Questions for my care team">
+        {s.questions.length ? (
+          <ul className="space-y-1">
+            {s.questions.map((q) => (
+              <li key={q.date}>
+                <span className="text-muted">{formatShort(q.date)}:</span> {q.text}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>No questions added in this period.</p>
         )}
       </Section>
 

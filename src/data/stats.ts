@@ -1,4 +1,3 @@
-import { ACTIVITIES } from './activities'
 import { addDays, todayKey } from './dates'
 import type { AppData, DayRecord } from './types'
 
@@ -25,8 +24,7 @@ export function summarizeDay(data: AppData, date: string): DaySummary {
   const record = data.days[date]
   if (!record) return { date, kind: 'missing', independent: 0, assisted: 0, notDone: 0, answered: 0 }
   let independent = 0, assisted = 0, notDone = 0
-  for (const a of ACTIVITIES) {
-    const s = record.activities[a.id]
+  for (const s of Object.values(record.activities)) {
     if (s === 'independent') independent++
     else if (s === 'assisted') assisted++
     else if (s === 'not_done') notDone++
@@ -45,4 +43,21 @@ export function summarizeDay(data: AppData, date: string): DaySummary {
 export function average(nums: number[]): number | undefined {
   if (!nums.length) return undefined
   return nums.reduce((a, b) => a + b, 0) / nums.length
+}
+
+/** Monday-start current week, up to today. */
+export function thisWeek(data: AppData) {
+  const today = todayKey()
+  const dow = (new Date().getDay() + 6) % 7
+  const dates = Array.from({ length: dow + 1 }, (_, i) => addDays(today, i - dow))
+  let done = 0, onOwn = 0, rest = 0, recorded = 0
+  for (const d of dates) {
+    const s = summarizeDay(data, d)
+    if (s.kind === 'missing') continue
+    recorded++
+    if (s.kind === 'rest') rest++
+    done += s.independent + s.assisted
+    onOwn += s.independent
+  }
+  return { days: dates.length, recorded, done, onOwn, rest }
 }

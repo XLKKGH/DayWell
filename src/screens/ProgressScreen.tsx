@@ -1,24 +1,23 @@
 import { useState, type Ref } from 'react'
 import { DocIcon } from '../components/Icons'
 import { PageTitle } from '../components/Page'
-import { ACTIVITIES } from '../data/activities'
 import { formatLong, formatShort, fromKey, todayKey } from '../data/dates'
 import { average, summarizeDay, windowDates, type DaySummary } from '../data/stats'
 import { useStore } from '../data/store'
 
-const TOTAL = ACTIVITIES.length
 const SHADES = ['bg-leaf-50', 'bg-leaf-50', 'bg-leaf-100', 'bg-leaf-200', 'bg-leaf-300']
 
 function daySentence(d: DaySummary, isToday: boolean): string {
   const when = `${formatLong(d.date)}${isToday ? ' (today)' : ''}`
   if (d.kind === 'missing') return `${when}: no record.`
-  const parts = [`${d.independent} of ${TOTAL} on my own`]
+  const parts = [`${d.independent} of ${d.answered} on my own`]
   if (d.assisted) parts.push(`${d.assisted} with help`)
   if (d.notDone) parts.push(`${d.notDone} not today`)
   return `${when}: ${d.kind === 'rest' ? 'rest day, ' : ''}${parts.join(', ')}.`
 }
 
 function Chart({ days }: { days: DaySummary[] }) {
+  const TOTAL = Math.max(4, ...days.map((d) => d.answered))
   const W = 360, H = 200, L = 26, R = 8, T = 10, B = 30
   const x = (i: number) => L + (i * (W - L - R)) / (days.length - 1)
   const y = (v: number) => T + ((TOTAL - v) * (H - T - B)) / TOTAL
@@ -36,13 +35,13 @@ function Chart({ days }: { days: DaySummary[] }) {
   const first = recorded[0]
   const last = recorded[recorded.length - 1]
   const label = first && last
-    ? `Line chart of activities done on my own each day. ${formatShort(first.date)}: ${first.independent} of ${TOTAL}. ${formatShort(last.date)}: ${last.independent} of ${TOTAL}. Days without a record are shown as gaps.`
+    ? `Line chart of activities done on my own each day. ${formatShort(first.date)}: ${first.independent}. ${formatShort(last.date)}: ${last.independent}. Days without a record are shown as gaps.`
     : 'No records yet.'
   const mid = Math.floor((days.length - 1) / 2)
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="w-full">
-      {[0, 1, 2, 3, 4].map((v) => (
+      {Array.from({ length: TOTAL + 1 }, (_, v) => v).map((v) => (
         <g key={v}>
           <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#e8e8ea" strokeWidth={1} />
           <text x={L - 8} y={y(v) + 5} textAnchor="end" fontSize={14} fill="#5f6368">{v}</text>
@@ -86,8 +85,8 @@ function Calendar({ days }: { days: DaySummary[] }) {
           if (!d) return <li key={i} aria-hidden="true" className="aspect-square rounded-lg bg-soft/60" />
           const isToday = d.date === today
           const visible =
-            d.kind === 'rest' ? 'Rest' : d.kind === 'missing' ? (isToday ? 'Today' : '–') : `${d.independent}/${TOTAL}`
-          const bg = d.kind === 'rest' ? 'bg-rest' : d.kind === 'missing' ? 'bg-white border border-dashed border-[#c9c9cf]' : SHADES[d.independent]
+            d.kind === 'rest' ? 'Rest' : d.kind === 'missing' ? (isToday ? 'Today' : '–') : `${d.independent}/${d.answered}`
+          const bg = d.kind === 'rest' ? 'bg-rest' : d.kind === 'missing' ? 'bg-white border border-dashed border-[#c9c9cf]' : SHADES[Math.min(4, Math.round((d.independent / Math.max(1, d.answered)) * 4))]
           return (
             <li key={i} className={`flex aspect-square flex-col items-center justify-center rounded-lg text-sm ${bg} ${isToday ? 'ring-2 ring-ink' : ''}`}>
               <span aria-hidden="true" className="text-xs text-muted">{fromKey(d.date).getDate()}</span>
@@ -152,7 +151,7 @@ export function ProgressScreen({ headingRef, onOpenSummary }: { headingRef: Ref<
 
       <section aria-labelledby="trend-heading" className="rounded-3xl border border-line bg-white p-5">
         <h2 id="trend-heading" className="text-lg font-semibold">Daily activity independence</h2>
-        <p className="text-sm text-muted">Number of the 4 activities done on my own. Open circles are rest days.</p>
+        <p className="text-sm text-muted">Number of activities done on my own each day. Open circles are rest days.</p>
         <div className="mt-3"><Chart days={days} /></div>
       </section>
 

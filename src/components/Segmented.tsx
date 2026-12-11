@@ -2,6 +2,7 @@
 export function Segmented<T extends string | number>({
   name,
   legend,
+  visibleLegend,
   options,
   value,
   onChange,
@@ -9,6 +10,8 @@ export function Segmented<T extends string | number>({
 }: {
   name: string
   legend: string
+  /** Visible legend text when it differs from the spoken one. */
+  visibleLegend?: string
   options: { value: T; label: string }[]
   value: T | undefined
   onChange: (v: T) => void
@@ -17,7 +20,16 @@ export function Segmented<T extends string | number>({
   const solid = variant === 'solid'
   return (
     <fieldset>
-      <legend className={solid ? 'mb-2 text-lg' : 'mb-2 text-lg font-medium'}>{legend}</legend>
+      <legend className={solid ? 'mb-2 text-lg' : 'mb-2 text-lg font-medium'}>
+        {visibleLegend ? (
+          <>
+            <span aria-hidden="true">{visibleLegend}</span>
+            <span className="sr-only">{legend}</span>
+          </>
+        ) : (
+          legend
+        )}
+      </legend>
       <div className={solid ? 'grid grid-cols-3 gap-2' : 'flex flex-wrap gap-1 [&>label]:px-4'}>
         {options.map((o) => {
           const checked = value === o.value

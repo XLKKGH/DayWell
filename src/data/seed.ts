@@ -1,7 +1,7 @@
-import { ACTIVITIES } from './activities'
+import { CORE_ACTIVITIES } from './activities'
 import { addDays, todayKey } from './dates'
 import type { ActivityStatus, AppData, CheckIn, DayRecord, Goal } from './types'
-import { gardenPoints } from './garden'
+import { updateBest } from './garden'
 
 const I: ActivityStatus = 'independent'
 const A: ActivityStatus = 'assisted'
@@ -12,7 +12,7 @@ type SeedDay =
   | {
       kind: 'record'
       rest?: boolean
-      acts: (ActivityStatus | null)[] // order matches ACTIVITIES; null = unanswered
+      acts: (ActivityStatus | null)[] // order matches CORE_ACTIVITIES; null = unanswered
       checkin?: Omit<CheckIn, 'date' | 'savedAt' | 'simulated'>
     }
 
@@ -26,7 +26,7 @@ const STORY: SeedDay[] = [
   { kind: 'record', acts: [I, A, A, I], checkin: { pain: 7, sleep: 1, fatigue: 3, mood: 2 } },
   { kind: 'record', acts: [I, A, N, A], checkin: { pain: 6, sleep: 2, fatigue: 3, mood: 2 } },
   { kind: 'record', acts: [I, I, A, A], checkin: { pain: 6, sleep: 2, fatigue: 2, mood: 2, reflection: 'Got dressed by myself for the first time this month.' } },
-  { kind: 'record', rest: true, acts: [I, null, null, null], checkin: { pain: 7, sleep: 1, mood: 2, reflection: 'Took a rest day. That is okay.' } },
+  { kind: 'record', rest: true, acts: [I, null, null, null], checkin: { pain: 7, sleep: 1, mood: 2, reflection: 'Flare in my lower back. Took a rest day. That is okay.', sensations: ['Aching', 'Burning'], location: 'Lower back' } },
   { kind: 'record', acts: [I, I, A, I], checkin: { pain: 6, sleep: 2, fatigue: 2, mood: 2 } },
   { kind: 'missing' },
   { kind: 'record', acts: [I, I, A, A], checkin: { pain: 5, sleep: 2, fatigue: 2, mood: 2 } },
@@ -34,7 +34,7 @@ const STORY: SeedDay[] = [
   { kind: 'record', acts: [I, I, A, I], checkin: { pain: 5, sleep: 3, fatigue: 2, mood: 2 } },
   { kind: 'record', rest: true, acts: [I, I, null, null], checkin: { pain: 6, sleep: 2, fatigue: 2, mood: 2 } },
   { kind: 'record', acts: [I, I, I, I], checkin: { pain: 4, sleep: 3, fatigue: 1, mood: 3, reflection: 'Walked around the block on my own.' } },
-  { kind: 'record', acts: [I, I, I, A], checkin: { pain: 4, sleep: 3, fatigue: 2, mood: 3 } },
+  { kind: 'record', acts: [I, I, I, A], checkin: { pain: 4, sleep: 3, fatigue: 2, mood: 3, questions: 'Is it okay to walk a little longer on good days?' } },
   { kind: 'record', acts: [I, I, I, I], checkin: { pain: 4, sleep: 2, mood: 3 } },
 ]
 
@@ -60,10 +60,13 @@ export function createSeedData(): AppData {
     if (entry.kind === 'missing') return
     const activities: DayRecord['activities'] = {}
     entry.acts.forEach((s, idx) => {
-      if (s) activities[ACTIVITIES[idx].id] = s
+      if (s) activities[CORE_ACTIVITIES[idx].id] = s
     })
     const savedAt = `${date}T20:00:00`
     days[date] = { date, restDay: !!entry.rest, activities, savedAt, simulated: true }
+    if (i === 0) days[date].notDoneReasons = { 'prepare-meal': 'pain' }
+    if (i === 2) days[date].notDoneReasons = { 'prepare-meal': 'fatigue' }
+    if (i === 4) days[date].flare = true
     if (entry.checkin) checkins[date] = { ...entry.checkin, date, savedAt, simulated: true }
   })
 
@@ -76,10 +79,11 @@ export function createSeedData(): AppData {
     goal: {
       ...GOAL_TEMPLATE,
       stageStartedOn: start,
-      history: [{ date: start, text: 'Started Stage 1.' }],
+      history: [{ date: start, text: 'Started level 1: Home yard.' }],
     },
-    gardenBest: 0,
+    plantBest: {},
+    customActivities: [],
   }
-  data.gardenBest = gardenPoints(data)
+  data.plantBest = updateBest(data, CORE_ACTIVITIES.map((a) => a.id))
   return data
 }

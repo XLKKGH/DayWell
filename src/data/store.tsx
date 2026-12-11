@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { gardenPoints } from './garden'
+import { updateBest } from './garden'
 import { createSeedData } from './seed'
-import type { AppData, CheckIn, DayRecord, Goal } from './types'
+import type { ActivityDef, AppData, CheckIn, DayRecord, Goal } from './types'
 
 const STORAGE_KEY = 'daywell:v2'
 
@@ -10,7 +10,7 @@ function load(): AppData {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as AppData
-      if (parsed.version === 2) return parsed
+      if (parsed.version === 2 && parsed.plantBest) return { ...parsed, customActivities: parsed.customActivities ?? [] }
     }
   } catch {
     // fall through to a fresh seed
@@ -19,7 +19,8 @@ function load(): AppData {
 }
 
 function withGarden(d: AppData): AppData {
-  return { ...d, gardenBest: Math.max(d.gardenBest, gardenPoints(d)) }
+  const ids = [...new Set(Object.values(d.days).flatMap((r) => Object.keys(r.activities)))]
+  return { ...d, plantBest: updateBest(d, ids) }
 }
 
 interface Store {
@@ -27,6 +28,9 @@ interface Store {
   saveDay: (record: DayRecord) => void
   saveCheckIn: (checkin: CheckIn) => void
   updateGoal: (goal: Goal) => void
+  addActivity: (name: string) => ActivityDef
+  removeActivity: (id: string) => void
+  setFlare: (date: string | undefined) => void
   resetDemo: () => void
 }
 
@@ -50,9 +54,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const updateGoal = useCallback((goal: Goal) => setData((d) => ({ ...d, goal })), [])
   const resetDemo = useCallback(() => setData(createSeedData()), [])
 
+  const addActivity = useCallback((name: string) => {
+    const def: ActivityDef = { id: `custom-${Date.now()}`, name, custom: true }
+    setData((d) => ({ ...d, customActivities: [...d.customActivities, def] }))
+    return def
+  }, [])
+
+  const removeActivity = useCallback((id: string) => {
+    setData((d) => ({ ...d, customActivities: d.customActivities.filter((a) => a.id !== id) }))
+  }, [])
+
+  const setFlare = useCallback((date: string | undefined) => setData((d) => ({ ...d, flareDate: date })), [])
+
   const value = useMemo(
-    () => ({ data, saveDay, saveCheckIn, updateGoal, resetDemo }),
-    [data, saveDay, saveCheckIn, updateGoal, resetDemo],
+    () => ({ data, saveDay, saveCheckIn, updateGoal, addActivity, removeActivity, setFlare, resetDemo }),
+    [data, saveDay, saveCheckIn, updateGoal, addActivity, removeActivity, setFlare, resetDemo],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

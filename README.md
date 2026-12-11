@@ -11,14 +11,18 @@ It is a demo: all data is stored only in the browser (localStorage), and it ship
 
 ## Features (in progress)
 
-| Area | What it does | Status |
-| --- | --- | --- |
-| Home | Growth garden, current goal step, four daily activities (On my own / With help / Not today), rest day, save and edit today | Done |
-| Check-in | Pain slider 0–10, sleep, fatigue, mood, optional note. Skipped questions stay blank | Done |
-| Goals | One goal with three stages, days recorded, manual "I'm ready" confirmation, pause and resume | Done |
-| Progress | Summary stats, independence trend line, activity calendar, day-by-day table | Done |
-| Care visit summary | One-page printable summary: functional changes, goal, pain and well-being, reflections. Deterministic, flags insufficient data | Done |
-| Healing Space | Guided breathing (calm or box, 1–5 min, phases announced for VoiceOver) and 5-4-3-2-1 grounding. Never tracked | Done |
+| Area | What it does |
+| --- | --- |
+| Home garden | The garden is the home screen. Each daily activity is its own plant; tap it to record On my own (it blooms), With help (it grows a little) or Not today (it waits, never wilts), with an optional reason. Plants grow over time and never shrink |
+| Pip | A hedgehog companion who reacts in one spoken sentence to everything you record |
+| Rain day | Marking a rest day makes it rain: rest waters every plant |
+| Plant a new seed | Add your own activity |
+| This week's bouquet | Counts for this week only; nothing resets |
+| Check-in | Pain slider 0–10, sleep, fatigue, mood, note with voice input, optional sensations, location, triggers and a question for the care team. Skipped questions stay blank |
+| Goal map | Three levels: Home yard → Path outside → The park. Pip suggests the next level after 5 days on your own in a week; you confirm. Each level opens a new area in the garden |
+| Progress | Summary stats, independence trend, activity calendar, day-by-day table |
+| Care visit summary | One-page printable summary with functional changes, goal, pain and well-being, flare days, reflections and questions. Deterministic, flags insufficient data |
+| Healing Space | Guided breathing and grounding. Always open, never tracked |
 
 ## Accessibility
 

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useDictation } from './useSpeech'
 import { SCALES, levelLabel, painWords } from '../data/checkin'
 import { todayKey } from '../data/dates'
 import { useStore } from '../data/store'
@@ -8,6 +9,8 @@ import { Segmented } from './Segmented'
 
 type Draft = Omit<CheckIn, 'date' | 'savedAt' | 'simulated'>
 const FIELDS = ['pain', 'sleep', 'fatigue', 'mood', 'reflection'] as const
+const EXTRA = ['location', 'triggers', 'questions'] as const
+const SENSATIONS = ['Aching', 'Burning', 'Stabbing', 'Tingling', 'Numb', 'Throbbing']
 
 function clean(d: Draft): Draft {
   const out: Draft = {}
@@ -17,6 +20,11 @@ function clean(d: Draft): Draft {
   if (d.mood !== undefined) out.mood = d.mood
   const r = d.reflection?.trim()
   if (r) out.reflection = r
+  for (const k of EXTRA) {
+    const v = d[k]?.trim()
+    if (v) out[k] = v
+  }
+  if (d.sensations?.length) out.sensations = [...d.sensations]
   return out
 }
 
@@ -50,7 +58,16 @@ export function CheckInCard() {
 
   useEffect(() => setDraft(savedDraft), [savedDraft])
 
-  const dirty = FIELDS.some((f) => clean(draft)[f] !== savedDraft[f])
+  const cd = clean(draft)
+  const dirty =
+    [...FIELDS, ...EXTRA].some((f) => cd[f] !== savedDraft[f]) ||
+    (cd.sensations ?? []).join() !== (savedDraft.sensations ?? []).join()
+  const [showMore, setShowMore] = useState(false)
+  const onSpoken = useCallback(
+    (text: string) => setDraft((d) => ({ ...d, reflection: d.reflection ? `${d.reflection.trimEnd()} ${text}` : text })),
+    [],
+  )
+  const dictation = useDictation(onSpoken)
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }))
 
   function handleSave(e: React.FormEvent) {
@@ -59,6 +76,7 @@ export function CheckInCard() {
     saveCheckIn({ ...c, date, savedAt: new Date().toISOString() })
     const n = FIELDS.filter((f) => c[f] !== undefined).length
     announce(`Check-in saved. ${n} of ${FIELDS.length} answered. Skipped questions stay blank.`)
+    dictation.stop()
     setOpen(false)
   }
 
@@ -129,7 +147,7 @@ export function CheckInCard() {
 
           <div>
             <label htmlFor="reflection" className="text-muted">
-              Anything else you'd like to remember? (Optional)
+              Anything you'd like to note today? (Optional)
             </label>
             <textarea
               id="reflection"
@@ -139,10 +157,76 @@ export function CheckInCard() {
               onChange={(e) => set('reflection', e.target.value)}
               className="mt-2 w-full rounded-xl border border-[#c9c9cf] p-3"
             />
+            {dictation.supported ? (
+              <button
+                type="button"
+                aria-pressed={dictation.listening}
+                onClick={dictation.listening ? dictation.stop : dictation.start}
+                className={`mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-full border text-lg ${dictation.listening ? 'border-leaf-700 bg-leaf-50 font-semibold text-leaf-800' : 'border-[#c9c9cf]'}`}
+              >
+                <span aria-hidden="true">{dictation.listening ? '■' : '🎙'}</span>
+                {dictation.listening ? 'Stop voice input' : 'Speak instead of typing'}
+              </button>
+            ) : (
+              <p className="mt-2 text-sm text-muted">Voice input isn't available in this browser. You can use your keyboard's dictation key.</p>
+            )}
+            <p role="status" className="mt-1 text-sm text-muted">
+              {dictation.listening ? 'Listening… your words will appear in the note.' : dictation.error ?? ''}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-line">
+            <button
+              type="button"
+              aria-expanded={showMore}
+              onClick={() => setShowMore((v) => !v)}
+              className="flex min-h-12 w-full items-center justify-between px-4 text-left"
+            >
+              <span>More details (optional)</span>
+              <span aria-hidden="true">{showMore ? '−' : '+'}</span>
+            </button>
+            {showMore && (
+              <div className="space-y-4 px-4 pb-4">
+                <fieldset>
+                  <legend className="mb-2 font-medium">How does it feel?</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {SENSATIONS.map((sn) => {
+                      const on = draft.sensations?.includes(sn) ?? false
+                      return (
+                        <label key={sn} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-blue-700 ${on ? 'border-ink bg-soft font-semibold' : 'border-[#c9c9cf]'}`}>
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={on}
+                            onChange={() =>
+                              set('sensations', on ? draft.sensations!.filter((x) => x !== sn) : [...(draft.sensations ?? []), sn])
+                            }
+                          />
+                          {on && <span aria-hidden="true">✓</span>}
+                          {sn}
+                        </label>
+                      )
+                    })}
+                  </div>
+                </fieldset>
+                <div>
+                  <label htmlFor="location" className="font-medium">Where?</label>
+                  <input id="location" value={draft.location ?? ''} onChange={(e) => set('location', e.target.value)} placeholder="e.g. Lower back" className="mt-1 min-h-12 w-full rounded-xl border border-[#c9c9cf] px-3" />
+                </div>
+                <div>
+                  <label htmlFor="triggers" className="font-medium">Anything that made it better or worse?</label>
+                  <input id="triggers" value={draft.triggers ?? ''} onChange={(e) => set('triggers', e.target.value)} placeholder="e.g. Long car ride, warm shower" className="mt-1 min-h-12 w-full rounded-xl border border-[#c9c9cf] px-3" />
+                </div>
+                <div>
+                  <label htmlFor="questions" className="font-medium">A question for my care team</label>
+                  <input id="questions" value={draft.questions ?? ''} onChange={(e) => set('questions', e.target.value)} placeholder="It will appear in your care visit summary" className="mt-1 min-h-12 w-full rounded-xl border border-[#c9c9cf] px-3" />
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex gap-3">
-            <button type="button" onClick={() => { setDraft(savedDraft); setOpen(false) }} className="min-h-14 rounded-full border border-[#c9c9cf] px-6 text-lg">
+            <button type="button" onClick={() => { dictation.stop(); setDraft(savedDraft); setOpen(false) }} className="min-h-14 rounded-full border border-[#c9c9cf] px-6 text-lg">
               Cancel
             </button>
             <button type="submit" disabled={!dirty} className="min-h-14 flex-1 rounded-full bg-ink text-lg font-medium text-white disabled:bg-soft disabled:text-muted">

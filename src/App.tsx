@@ -43,7 +43,7 @@ export default function App() {
           Skip to content
         </a>
         <main id="main" className="mx-auto max-w-xl px-5 pb-32">
-          {view === 'home' && <HomeScreen headingRef={headingRef} onOpenGoals={() => setView('goals')} />}
+          {view === 'home' && <HomeScreen headingRef={headingRef} onOpenGoals={() => setView('goals')} onOpenHealing={() => setView('healing')} />}
           {view === 'goals' && <GoalsScreen headingRef={headingRef} />}
           {view === 'progress' && <ProgressScreen headingRef={headingRef} onOpenSummary={() => setView('summary')} />}
           {view === 'summary' && <SummaryScreen headingRef={headingRef} onBack={() => setView('progress')} />}

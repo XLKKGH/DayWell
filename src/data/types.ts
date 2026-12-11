@@ -1,11 +1,17 @@
-export type ActivityId = 'brush-teeth' | 'get-dressed' | 'prepare-meal' | 'walk-5'
+/** Core ids: brush-teeth, get-dressed, prepare-meal, walk-5 (linked to the goal). Custom ids start with custom-. */
+export type ActivityId = string
 
 export type ActivityStatus = 'independent' | 'assisted' | 'not_done'
 
 export interface ActivityDef {
   id: ActivityId
   name: string
+  custom?: boolean
+  /** Set when this activity is the current goal stage (1-based). */
+  goalStep?: number
 }
+
+export type NotDoneReason = 'pain' | 'fatigue' | 'no_time' | 'other'
 
 /** One saved daily activity record. A date with no record means "missing". */
 export interface DayRecord {
@@ -13,6 +19,10 @@ export interface DayRecord {
   restDay: boolean
   /** An activity absent here was left unanswered. */
   activities: Partial<Record<ActivityId, ActivityStatus>>
+  /** Optional reason for "Not today". */
+  notDoneReasons?: Partial<Record<ActivityId, NotDoneReason>>
+  /** Marked as a flare day. */
+  flare?: boolean
   savedAt: string
   simulated?: boolean
 }
@@ -27,6 +37,10 @@ export interface CheckIn {
   fatigue?: Level // 1 low, 2 moderate, 3 high
   mood?: Level // 1 low, 2 okay, 3 good
   reflection?: string
+  sensations?: string[]
+  location?: string
+  triggers?: string
+  questions?: string // questions for the care team
   savedAt: string
   simulated?: boolean
 }
@@ -56,6 +70,9 @@ export interface AppData {
   days: Record<string, DayRecord>
   checkins: Record<string, CheckIn>
   goal: Goal
-  /** Highest garden growth ever reached, so the garden never shrinks. */
-  gardenBest: number
+  /** Highest growth points ever reached per plant, so plants never shrink. */
+  plantBest: Record<string, number>
+  customActivities: ActivityDef[]
+  /** Date when flare mode was switched on (only applies that day). */
+  flareDate?: string
 }
