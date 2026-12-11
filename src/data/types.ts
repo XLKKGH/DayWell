@@ -72,6 +72,12 @@ export interface Harvest {
   rain: number
 }
 
+export interface GardenJourney {
+  startedOn: string
+  /** In chapter order. A confirmed chapter stays completed. */
+  completedOn: string[]
+}
+
 export interface AppData {
   version: 2
   seededAt: string
@@ -84,6 +90,7 @@ export interface AppData {
   /** Collected decorations and varieties, with the date found. Never removed. */
   unlocked: Record<string, string>
   harvests: Harvest[]
+  gardenJourney?: GardenJourney
   /** Date when flare mode was switched on (only applies that day). */
   flareDate?: string
 }

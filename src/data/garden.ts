@@ -1,3 +1,4 @@
+import { gardenPlantOpenedOn } from './journey'
 import type { ActivityDef, AppData } from './types'
 
 /** Each activity is its own plant. Growth only ever goes up. */
@@ -12,6 +13,10 @@ const SPECIES: Record<string, Species> = {
   'get-dressed': { name: 'Tulip', petal: '#e8b4b8', center: '#d4878f' },
   'prepare-meal': { name: 'Tomato plant', petal: '#f0c27b', center: '#e08a4f' },
   'walk-5': { name: 'Sunflower', petal: '#f2d16b', center: '#9a6b3c' },
+  'fill-water-bottle': { name: 'Cornflower', petal: '#a9bbec', center: '#625591' },
+  'set-out-tomorrow': { name: 'Calendula', petal: '#f0be72', center: '#a36143' },
+  'hobby-time': { name: 'Cosmos', petal: '#e9a8c2', center: '#ecc56b' },
+  'reach-out': { name: 'Aster', petal: '#cab8e3', center: '#d3a359' },
 }
 const CUSTOM_SPECIES: Species[] = [
   { name: 'Daisy', petal: '#ffffff', center: '#e9c46a' },
@@ -35,9 +40,11 @@ export const LEVELS = [
 ]
 
 /** On my own = 2 drops, with help = 1, a rain day = 1 for every plant. Nothing ever takes drops away. */
-export function plantPoints(data: Pick<AppData, 'days'>, id: string): number {
+export function plantPoints(data: Pick<AppData, 'days' | 'gardenJourney'>, id: string): number {
   let pts = 0
+  const openedOn = gardenPlantOpenedOn(data.gardenJourney, id)
   for (const d of Object.values(data.days)) {
+    if (openedOn && d.date < openedOn) continue
     const s = d.activities[id]
     if (s === 'independent') pts += 2
     else if (s === 'assisted') pts += 1

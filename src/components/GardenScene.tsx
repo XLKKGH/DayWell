@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { COLLECTION } from '../data/collection'
 import { LEVELS, levelOf, speciesFor } from '../data/garden'
+import { GARDEN_CHAPTERS } from '../data/journey'
 import type { ActivityDef, ActivityStatus } from '../data/types'
 import { PlantArt } from './PlantArt'
 
@@ -125,6 +126,7 @@ export function GardenScene({
   today,
   best,
   stage,
+  gardenChapter,
   rain,
   focusId,
   unlocked,
@@ -134,6 +136,7 @@ export function GardenScene({
   today: Partial<Record<string, ActivityStatus>>
   best: Record<string, number>
   stage: number
+  gardenChapter: number
   rain: boolean
   focusId?: string | null
   unlocked: Record<string, string>
@@ -144,49 +147,65 @@ export function GardenScene({
     if (focusId) refs.current[focusId]?.focus()
   }, [focusId])
 
+  const additionalAreas = GARDEN_CHAPTERS.slice(1, gardenChapter + 1)
+  const expansionIds = new Set(additionalAreas.flatMap((area) => area.tasks.map((task) => task.id)))
+  const tiles = activities.map((a, i) => {
+    const variety = COLLECTION.find((c) => c.plantId === a.id && unlocked[c.id])
+    const sp = speciesFor(a, i, variety)
+    const pts = best[a.id] ?? 0
+    const lvl = levelOf(pts)
+    const s = today[a.id]
+    return (
+      <li key={a.id}>
+        <button
+          ref={(el) => {
+            refs.current[a.id] = el
+          }}
+          type="button"
+          onClick={() => onOpen(a.id)}
+          aria-label={`${a.name}${a.goalStep ? `, goal step ${a.goalStep}` : ''}. ${sp.name}, ${LEVELS[lvl].name}. Today: ${statusText(s).toLowerCase()}.`}
+          className="group flex w-full flex-col items-center rounded-2xl p-1 pb-2 text-center hover:bg-white/30"
+        >
+          <PlantArt species={sp} level={lvl} today={s} />
+          <span className="rounded-full bg-white/90 px-3 py-0.5 text-sm font-semibold leading-tight shadow-sm">
+            {a.goalStep && <span aria-hidden="true">⚑ </span>}
+            {a.name}
+          </span>
+          <span className={`mt-1 rounded-full px-2 text-xs ${s ? 'bg-leaf-700 font-medium text-white' : 'bg-white/70 text-muted'}`}>{statusText(s)}</span>
+        </button>
+      </li>
+    )
+  })
+
   return (
-    <section aria-labelledby="garden-heading" className="relative overflow-hidden rounded-3xl ring-1 ring-line">
-      <Backdrop stage={stage} rain={rain} has={(id) => !!unlocked[id]} />
-      <div className="relative p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="garden-heading" className="whitespace-nowrap rounded-full bg-white/85 px-3 py-0.5 text-lg font-semibold">
-            My garden
-          </h2>
-          <p className="whitespace-nowrap rounded-full bg-white/85 px-3 py-0.5 text-sm text-muted">
-            Level {stage + 1}: {AREAS[stage]}
-          </p>
+    <section aria-labelledby="garden-heading" className="overflow-hidden rounded-3xl ring-1 ring-line">
+      <div className="relative">
+        <Backdrop stage={stage} rain={rain} has={(id) => !!unlocked[id]} />
+        <div className="relative p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="garden-heading" className="whitespace-nowrap rounded-full bg-white/85 px-3 py-0.5 text-lg font-semibold">
+              My garden
+            </h2>
+            <p className="whitespace-nowrap rounded-full bg-white/85 px-3 py-0.5 text-sm text-muted">
+              Level {stage + 1}: {AREAS[stage]}
+            </p>
+          </div>
+          {rain && <p className="mt-2 inline-block rounded-full bg-white/85 px-3 py-0.5 text-sm">Rain day: rest is watering every plant</p>}
+          <ul className="mt-16 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
+            {tiles.filter((_, index) => !expansionIds.has(activities[index].id))}
+          </ul>
         </div>
-        {rain && <p className="mt-2 inline-block rounded-full bg-white/85 px-3 py-0.5 text-sm">Rain day: rest is watering every plant</p>}
-        <ul className="mt-16 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
-          {activities.map((a, i) => {
-            const variety = COLLECTION.find((c) => c.plantId === a.id && unlocked[c.id])
-            const sp = speciesFor(a, i, variety)
-            const pts = best[a.id] ?? 0
-            const lvl = levelOf(pts)
-            const s = today[a.id]
-            return (
-              <li key={a.id}>
-                <button
-                  ref={(el) => {
-                    refs.current[a.id] = el
-                  }}
-                  type="button"
-                  onClick={() => onOpen(a.id)}
-                  aria-label={`${a.name}${a.goalStep ? `, goal step ${a.goalStep}` : ''}. ${sp.name}, ${LEVELS[lvl].name}. Today: ${statusText(s).toLowerCase()}.`}
-                  className="group flex w-full flex-col items-center rounded-2xl p-1 pb-2 text-center hover:bg-white/30"
-                >
-                  <PlantArt species={sp} level={lvl} today={s} />
-                  <span className="rounded-full bg-white/90 px-3 py-0.5 text-sm font-semibold leading-tight shadow-sm">
-                    {a.goalStep && <span aria-hidden="true">⚑ </span>}
-                    {a.name}
-                  </span>
-                  <span className={`mt-1 rounded-full px-2 text-xs ${s ? 'bg-leaf-700 font-medium text-white' : 'bg-white/70 text-muted'}`}>{statusText(s)}</span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
       </div>
+      {additionalAreas.map((area, index) => (
+        <section key={area.name} aria-labelledby={`garden-area-${index}`} className="border-t border-white/75 bg-leaf-100 p-4">
+          <h3 id={`garden-area-${index}`} className="inline-block rounded-full bg-white/85 px-3 py-0.5 text-lg font-semibold">
+            <span aria-hidden="true">{area.icon} </span>{area.name}
+          </h3>
+          <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+            {tiles.filter((_, tileIndex) => area.tasks.some((task) => task.id === activities[tileIndex].id))}
+          </ul>
+        </section>
+      ))}
     </section>
   )
 }
