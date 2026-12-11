@@ -11,15 +11,14 @@ It is a demo: all data is stored only in the browser (localStorage), and it ship
 
 ## Features (in progress)
 
-| Step | Feature | Status |
+| Area | What it does | Status |
 | --- | --- | --- |
-| 1 | Home: four daily activities (on my own / with help / not today), rest day, save and edit today | Done |
-| 2 | Daily check-in: pain 0–10, sleep, fatigue, mood, optional reflection | Planned |
-| 3 | Printable care summary for clinicians | Planned |
-| 4 | Progress: calendar and functional independence trends | Planned |
-| 5 | Growth garden (plants never die or lose progress) | Planned |
-| 6 | Personal goal with three stages, manual confirm and pause | Planned |
-| 7 | Healing Space: guided breathing | Planned |
+| Home | Growth garden, current goal step, four daily activities (On my own / With help / Not today), rest day, save and edit today | Done |
+| Check-in | Pain slider 0–10, sleep, fatigue, mood, optional note. Skipped questions stay blank | Done |
+| Goals | One goal with three stages, days recorded, manual "I'm ready" confirmation, pause and resume | Done |
+| Progress | Summary stats, independence trend line, activity calendar, day-by-day table | Done |
+| Care visit summary | Printable one-page summary for clinicians | Planned |
+| Healing Space | Guided breathing | Planned |
 
 ## Accessibility
 

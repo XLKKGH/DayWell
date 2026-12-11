@@ -1,20 +1,25 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { gardenPoints } from './garden'
 import { createSeedData } from './seed'
 import type { AppData, CheckIn, DayRecord, Goal } from './types'
 
-const STORAGE_KEY = 'daywell:v1'
+const STORAGE_KEY = 'daywell:v2'
 
 function load(): AppData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as AppData
-      if (parsed.version === 1) return parsed
+      if (parsed.version === 2) return parsed
     }
   } catch {
-    // fall through to fresh seed
+    // fall through to a fresh seed
   }
   return createSeedData()
+}
+
+function withGarden(d: AppData): AppData {
+  return { ...d, gardenBest: Math.max(d.gardenBest, gardenPoints(d)) }
 }
 
 interface Store {
@@ -35,17 +40,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [data])
 
   const saveDay = useCallback((record: DayRecord) => {
-    setData((d) => ({ ...d, days: { ...d.days, [record.date]: { ...record, simulated: false } } }))
+    setData((d) => withGarden({ ...d, days: { ...d.days, [record.date]: { ...record, simulated: false } } }))
   }, [])
 
   const saveCheckIn = useCallback((checkin: CheckIn) => {
-    setData((d) => ({ ...d, checkins: { ...d.checkins, [checkin.date]: { ...checkin, simulated: false } } }))
+    setData((d) => withGarden({ ...d, checkins: { ...d.checkins, [checkin.date]: { ...checkin, simulated: false } } }))
   }, [])
 
-  const updateGoal = useCallback((goal: Goal) => {
-    setData((d) => ({ ...d, goal }))
-  }, [])
-
+  const updateGoal = useCallback((goal: Goal) => setData((d) => ({ ...d, goal })), [])
   const resetDemo = useCallback(() => setData(createSeedData()), [])
 
   const value = useMemo(

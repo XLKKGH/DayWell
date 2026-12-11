@@ -20,7 +20,7 @@ export function ResetDemo() {
     )
   }
   return (
-    <div role="group" aria-label="Confirm reset" className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-lavender-200">
+    <div role="group" aria-label="Confirm reset" className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-line">
       <p>This replaces everything with fresh sample data. Your entries will be removed.</p>
       <div className="flex gap-3">
         <button
@@ -30,14 +30,14 @@ export function ResetDemo() {
             setConfirming(false)
             announce('Demo data has been reset.')
           }}
-          className="min-h-12 flex-1 rounded-xl bg-lavender-700 px-4 font-semibold text-white"
+          className="min-h-12 flex-1 rounded-xl bg-ink px-4 font-semibold text-white"
         >
           Yes, reset
         </button>
         <button
           type="button"
           onClick={() => setConfirming(false)}
-          className="min-h-12 flex-1 rounded-xl px-4 font-semibold ring-1 ring-lavender-200"
+          className="min-h-12 flex-1 rounded-xl px-4 font-semibold ring-1 ring-line"
         >
           Cancel
         </button>

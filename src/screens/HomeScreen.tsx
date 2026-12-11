@@ -1,57 +1,59 @@
-import type { Ref } from 'react'
+import { useCallback, type Ref } from 'react'
 import { ActivityRecorder } from '../components/ActivityRecorder'
-import { Card } from '../components/Card'
+import { useAnnounce } from '../components/Announcer'
+import { CheckInCard } from '../components/CheckInCard'
+import { Garden } from '../components/Garden'
+import { ProfileIcon } from '../components/Icons'
+import { PageTitle } from '../components/Page'
 import { ResetDemo } from '../components/ResetDemo'
-import { ScreenHeader } from '../components/ScreenHeader'
 import { formatLong, todayKey } from '../data/dates'
 import { useStore } from '../data/store'
 
 function greeting() {
   const h = new Date().getHours()
-  if (h < 12) return 'Good morning'
-  if (h < 18) return 'Good afternoon'
-  return 'Good evening'
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
 }
 
-export function HomeScreen({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) {
+export function HomeScreen({ headingRef, onOpenGoals }: { headingRef: Ref<HTMLHeadingElement>; onOpenGoals: () => void }) {
   const { data } = useStore()
+  const announce = useAnnounce()
   const goal = data.goal
-  const stage = goal.stages[goal.currentStage]
+  // Garden growth is announced a moment after the save message.
+  const onGardenChange = useCallback((msg: string) => window.setTimeout(() => announce(msg), 1600), [announce])
 
   return (
-    <>
-      <ScreenHeader ref={headingRef} title={greeting()} subtitle={formatLong(todayKey())} />
+    <div className="space-y-6">
+      <PageTitle
+        ref={headingRef}
+        eyebrow={formatLong(todayKey())}
+        title={`${greeting()}, Alex`}
+        right={<span className="text-muted"><ProfileIcon /></span>}
+      />
 
-      <p className="rounded-2xl bg-peach-100 px-4 py-3 text-peach-700">
-        <strong>Demo mode.</strong> The past 14 days are simulated sample data.
-      </p>
+      <Garden />
 
-      <Card labelledBy="garden-heading" className="bg-gradient-to-b from-lavender-100 to-white">
-        <h2 id="garden-heading" className="font-serif text-2xl font-semibold">
-          Your garden
-        </h2>
-        <p className="mt-1 text-muted">The growth garden will appear here in a later step.</p>
-      </Card>
+      <button
+        type="button"
+        onClick={onOpenGoals}
+        className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-left"
+      >
+        <span>
+          <span className="block text-sm text-muted">
+            Current goal step {goal.currentStage + 1} of {goal.stages.length}
+            {goal.paused ? ' · Paused' : ''}
+          </span>
+          <span className="block font-medium">{goal.stages[goal.currentStage].title}</span>
+        </span>
+        <span aria-hidden="true" className="text-xl text-muted">›</span>
+      </button>
 
-      <Card labelledBy="goal-heading" className="bg-blush-100">
-        <h2 id="goal-heading" className="font-serif text-2xl font-semibold">
-          Current goal
-        </h2>
-        <p className="mt-1 font-semibold">{goal.title}</p>
-        <p className="mt-1">
-          <span className="font-semibold">
-            Stage {goal.currentStage + 1} of {goal.stages.length}:
-          </span>{' '}
-          {stage.description}
-          {goal.paused && <span className="font-semibold"> (Paused)</span>}
-        </p>
-      </Card>
+      <ActivityRecorder onGardenChange={onGardenChange} />
 
-      <ActivityRecorder />
+      <CheckInCard />
 
-      <div className="pt-2 text-center">
+      <div className="text-center">
         <ResetDemo />
       </div>
-    </>
+    </div>
   )
 }

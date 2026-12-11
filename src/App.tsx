@@ -2,40 +2,54 @@ import { useEffect, useRef, useState } from 'react'
 import { AnnouncerProvider } from './components/Announcer'
 import { BottomNav, type Tab } from './components/BottomNav'
 import { StoreProvider } from './data/store'
+import { GoalsScreen } from './screens/GoalsScreen'
+import { HealingScreen } from './screens/HealingScreen'
 import { HomeScreen } from './screens/HomeScreen'
-import { Placeholder } from './screens/Placeholder'
+import { ProgressScreen } from './screens/ProgressScreen'
+import { SummaryScreen } from './screens/SummaryScreen'
+
+type View = Tab | 'summary'
+
+const TITLES: Record<View, string> = {
+  home: 'Home',
+  goals: 'Goals',
+  progress: 'Progress',
+  healing: 'Healing Space',
+  summary: 'Care visit summary',
+}
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('home')
+  const [view, setView] = useState<View>('home')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const firstRender = useRef(true)
 
-  // Move focus to the new screen's heading so screen readers announce it.
+  // On every screen change: update the tab title and move focus to the page heading.
   useEffect(() => {
+    document.title = `${TITLES[view]} · DayWell`
     if (firstRender.current) {
       firstRender.current = false
       return
     }
     window.scrollTo(0, 0)
     headingRef.current?.focus()
-  }, [tab])
+  }, [view])
+
+  const tab: Tab = view === 'summary' ? 'progress' : view
 
   return (
     <StoreProvider>
       <AnnouncerProvider>
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-xl focus:bg-white focus:p-3"
-        >
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-xl focus:bg-white focus:p-3">
           Skip to content
         </a>
-        <main id="main" className="mx-auto max-w-xl space-y-5 px-4 pb-28">
-          {tab === 'home' && <HomeScreen headingRef={headingRef} />}
-          {tab === 'goals' && <Placeholder title="Goals" headingRef={headingRef} />}
-          {tab === 'progress' && <Placeholder title="Progress" headingRef={headingRef} />}
-          {tab === 'healing' && <Placeholder title="Healing Space" headingRef={headingRef} />}
+        <main id="main" className="mx-auto max-w-xl px-5 pb-32">
+          {view === 'home' && <HomeScreen headingRef={headingRef} onOpenGoals={() => setView('goals')} />}
+          {view === 'goals' && <GoalsScreen headingRef={headingRef} />}
+          {view === 'progress' && <ProgressScreen headingRef={headingRef} onOpenSummary={() => setView('summary')} />}
+          {view === 'summary' && <SummaryScreen headingRef={headingRef} onBack={() => setView('progress')} />}
+          {view === 'healing' && <HealingScreen headingRef={headingRef} />}
         </main>
-        <BottomNav current={tab} onChange={setTab} />
+        <BottomNav current={tab} onChange={setView} />
       </AnnouncerProvider>
     </StoreProvider>
   )
