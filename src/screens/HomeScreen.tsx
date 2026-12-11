@@ -9,6 +9,7 @@ import { ResetDemo } from '../components/ResetDemo'
 import { didPhrase, getActivities } from '../data/activities'
 import { formatLong, todayKey } from '../data/dates'
 import { LEVELS, levelOf, plantPoints, speciesFor } from '../data/garden'
+import { getGardenProgress } from '../data/journey'
 import { thisWeek } from '../data/stats'
 import { COLLECTION, varietyFor } from '../data/collection'
 import { BouquetArt } from '../components/Bouquet'
@@ -22,16 +23,20 @@ function greeting() {
 
 export function HomeScreen({
   headingRef,
+  initialPlant,
   onOpenGoals,
   onOpenHealing,
   onOpenBook,
   onOpenSummary,
+  onOpenJourney,
 }: {
   headingRef: Ref<HTMLHeadingElement>
+  initialPlant: string | null
   onOpenGoals: () => void
   onOpenHealing: () => void
   onOpenBook: () => void
   onOpenSummary: () => void
+  onOpenJourney: () => void
 }) {
   const { data, saveDay, addActivity, removeActivity, harvest } = useStore()
   const announce = useAnnounce()
@@ -43,8 +48,9 @@ export function HomeScreen({
   const allDone = answered === list.length || !!rec?.restDay
   const week = thisWeek(data)
   const stage = data.goal.currentStage
+  const garden = getGardenProgress(data, date)
 
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState(initialPlant)
   const [focusId, setFocusId] = useState<string | null>(null)
   const [line, setLine] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
@@ -110,13 +116,16 @@ export function HomeScreen({
     record.activities[id] = status
     if (status !== 'not_done') delete record.notDoneReasons![id]
     const beforeLvl = levelOf(data.plantBest[id] ?? 0)
-    const afterPts = Math.max(data.plantBest[id] ?? 0, plantPoints({ days: { ...data.days, [date]: record } }, id))
+    const nextData = { ...data, days: { ...data.days, [date]: record } }
+    const afterPts = Math.max(data.plantBest[id] ?? 0, plantPoints(nextData, id))
     const afterLvl = levelOf(afterPts)
     saveDay(record)
 
     const grew = afterLvl > beforeLvl ? ` It grew into ${afterLvl >= 4 ? 'a flower' : `a ${LEVELS[afterLvl].name}`}!` : ''
-    if (status === 'independent') speak(`You ${didPhrase(act)} on your own! The ${sp.name.toLowerCase()} is blooming.${grew}`)
-    else if (status === 'assisted') speak(`Help counts! The ${sp.name.toLowerCase()} grew a little.${grew}`)
+    const progress = getGardenProgress(nextData, date)
+    const chapterReady = !garden.ready && progress.ready ? ' Your garden chapter is ready to complete.' : ''
+    if (status === 'independent') speak(`You ${didPhrase(act)} on your own! The ${sp.name.toLowerCase()} is blooming.${grew}${chapterReady}`)
+    else if (status === 'assisted') speak(`Help counts! The ${sp.name.toLowerCase()} grew a little.${grew}${chapterReady}`)
     else speak(`That's okay. The ${sp.name.toLowerCase()} will wait for you. Plants never wilt here.`)
 
     if (status !== 'not_done') close(id)
@@ -166,11 +175,22 @@ export function HomeScreen({
 
       <Companion line={line ?? defaultLine} />
 
+      <button type="button" onClick={onOpenJourney} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-left">
+        <span>
+          <span className="block font-medium"><span aria-hidden="true">🌱 </span>Garden expansion · {garden.chapter.name}</span>
+          <span className="block text-sm text-muted">
+            {garden.complete ? 'All garden chapters complete' : garden.ready ? 'All tasks complete · Claim this chapter' : `${garden.doneCount} of ${garden.tasks.length} chapter tasks complete`}
+          </span>
+        </span>
+        <span aria-hidden="true" className="text-xl text-muted">›</span>
+      </button>
+
       <GardenScene
         activities={list}
         today={today}
         best={data.plantBest}
         stage={stage}
+        gardenChapter={garden.index}
         rain={!!rec?.restDay}
         focusId={focusId}
         unlocked={data.unlocked}

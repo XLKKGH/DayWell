@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { updateBest } from './garden'
 import { updateUnlocked } from './collection'
 import { todayKey } from './dates'
+import { createGardenJourney, expandGarden, unlockedGardenActivities } from './journey'
 import { createSeedData } from './seed'
 import type { ActivityDef, AppData, CheckIn, DayRecord, Goal, Harvest } from './types'
 
@@ -13,7 +14,13 @@ function load(): AppData {
     if (raw) {
       const parsed = JSON.parse(raw) as AppData
       if (parsed.version === 2 && parsed.plantBest)
-        return { ...parsed, customActivities: parsed.customActivities ?? [], unlocked: parsed.unlocked ?? {}, harvests: parsed.harvests ?? [] }
+        return {
+          ...parsed,
+          customActivities: parsed.customActivities ?? [],
+          unlocked: parsed.unlocked ?? {},
+          harvests: parsed.harvests ?? [],
+          gardenJourney: parsed.gardenJourney ?? createGardenJourney(todayKey()),
+        }
     }
   } catch {
     // fall through to a fresh seed
@@ -22,7 +29,10 @@ function load(): AppData {
 }
 
 function withGarden(d: AppData): AppData {
-  const ids = [...new Set(Object.values(d.days).flatMap((r) => Object.keys(r.activities)))]
+  const ids = [...new Set([
+    ...Object.values(d.days).flatMap((r) => Object.keys(r.activities)),
+    ...unlockedGardenActivities(d.gardenJourney).map((activity) => activity.id),
+  ])]
   const next = { ...d, plantBest: updateBest(d, ids) }
   return { ...next, unlocked: updateUnlocked(next, todayKey()) }
 }
@@ -36,6 +46,7 @@ interface Store {
   removeActivity: (id: string) => void
   setFlare: (date: string | undefined) => void
   harvest: (h: Harvest) => void
+  openNextChapter: (expectedChapter: number) => void
   resetDemo: () => void
 }
 
@@ -73,9 +84,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const setFlare = useCallback((date: string | undefined) => setData((d) => ({ ...d, flareDate: date })), [])
 
+  const openNextChapter = useCallback((expectedChapter: number) => {
+    setData((d) => {
+      const gardenJourney = expandGarden(d, expectedChapter, todayKey())
+      return gardenJourney ? withGarden({ ...d, gardenJourney }) : d
+    })
+  }, [])
+
   const value = useMemo(
-    () => ({ data, saveDay, saveCheckIn, updateGoal, addActivity, removeActivity, setFlare, harvest, resetDemo }),
-    [data, saveDay, saveCheckIn, updateGoal, addActivity, removeActivity, setFlare, harvest, resetDemo],
+    () => ({ data, saveDay, saveCheckIn, updateGoal, addActivity, removeActivity, setFlare, harvest, openNextChapter, resetDemo }),
+    [data, saveDay, saveCheckIn, updateGoal, addActivity, removeActivity, setFlare, harvest, openNextChapter, resetDemo],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }
