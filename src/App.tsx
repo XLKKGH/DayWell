@@ -5,10 +5,11 @@ import { StoreProvider } from './data/store'
 import { GoalsScreen } from './screens/GoalsScreen'
 import { HealingScreen } from './screens/HealingScreen'
 import { HomeScreen } from './screens/HomeScreen'
+import { BookScreen } from './screens/BookScreen'
 import { ProgressScreen } from './screens/ProgressScreen'
 import { SummaryScreen } from './screens/SummaryScreen'
 
-type View = Tab | 'summary'
+type View = Tab | 'summary' | 'book'
 
 const TITLES: Record<View, string> = {
   home: 'Home',
@@ -16,6 +17,7 @@ const TITLES: Record<View, string> = {
   progress: 'Progress',
   healing: 'Healing Space',
   summary: 'Care visit summary',
+  book: 'Garden book',
 }
 
 export default function App() {
@@ -34,7 +36,7 @@ export default function App() {
     headingRef.current?.focus()
   }, [view])
 
-  const tab: Tab = view === 'summary' ? 'progress' : view
+  const tab: Tab = view === 'summary' ? 'progress' : view === 'book' ? 'home' : view
 
   return (
     <StoreProvider>
@@ -43,7 +45,8 @@ export default function App() {
           Skip to content
         </a>
         <main id="main" className="mx-auto max-w-xl px-5 pb-32">
-          {view === 'home' && <HomeScreen headingRef={headingRef} onOpenGoals={() => setView('goals')} onOpenHealing={() => setView('healing')} />}
+          {view === 'home' && <HomeScreen headingRef={headingRef} onOpenGoals={() => setView('goals')} onOpenHealing={() => setView('healing')} onOpenBook={() => setView('book')} onOpenSummary={() => setView('summary')} />}
+          {view === 'book' && <BookScreen headingRef={headingRef} onBack={() => setView('home')} />}
           {view === 'goals' && <GoalsScreen headingRef={headingRef} />}
           {view === 'progress' && <ProgressScreen headingRef={headingRef} onOpenSummary={() => setView('summary')} />}
           {view === 'summary' && <SummaryScreen headingRef={headingRef} onBack={() => setView('progress')} />}

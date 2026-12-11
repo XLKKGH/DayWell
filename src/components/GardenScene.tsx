@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
+import { COLLECTION } from '../data/collection'
 import { LEVELS, levelOf, speciesFor } from '../data/garden'
 import type { ActivityDef, ActivityStatus } from '../data/types'
 import { PlantArt } from './PlantArt'
 
 export const AREAS = ['Home yard', 'Path outside', 'The park']
 
-function Backdrop({ stage, rain }: { stage: number; rain: boolean }) {
+function Backdrop({ stage, rain, has }: { stage: number; rain: boolean; has: (id: string) => boolean }) {
   // Tall viewBox roughly matching the card, anchored to the bottom so nothing is distorted.
   return (
     <svg viewBox="0 0 400 640" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full" aria-hidden="true" focusable="false">
@@ -52,7 +53,55 @@ function Backdrop({ stage, rain }: { stage: number; rain: boolean }) {
           <path d="M276 220 h48" stroke="#b89a7a" strokeWidth="4" />
         </g>
       )}
-      {stage >= 2 && <ellipse cx="80" cy="600" rx="60" ry="14" fill="#bcd5e6" />}
+      {/* Collected decorations */}
+      {has('pond') && (
+        <g>
+          <ellipse cx="200" cy="616" rx="80" ry="16" fill="#b9d6e8" />
+          <circle cx="172" cy="612" r="6" fill="#9cc58a" /><circle cx="226" cy="618" r="5" fill="#f2b8c6" />
+        </g>
+      )}
+      {has('watering-can') && (
+        <g transform="translate(96 252)">
+          <rect x="0" y="0" width="20" height="14" rx="3" fill="#7aa6c2" />
+          <path d="M20 4 l 12 -8" stroke="#7aa6c2" strokeWidth="3" strokeLinecap="round" />
+          <path d="M4 0 q 6 -10 12 0" stroke="#5f8aa6" strokeWidth="2" fill="none" />
+        </g>
+      )}
+      {has('bench') && (
+        <g transform="translate(150 250)">
+          <rect x="0" y="0" width="46" height="6" rx="2" fill="#c08a5b" />
+          <rect x="0" y="-10" width="46" height="5" rx="2" fill="#c08a5b" />
+          <rect x="4" y="6" width="4" height="10" fill="#9b6b44" /><rect x="38" y="6" width="4" height="10" fill="#9b6b44" />
+        </g>
+      )}
+      {has('bird-bath') && (
+        <g transform="translate(232 238)">
+          <ellipse cx="12" cy="0" rx="16" ry="5" fill="#cfd8de" />
+          <rect x="9" y="0" width="6" height="22" fill="#b8c2c9" />
+          <path d="M6 -6 q 4 -6 8 0" fill="#7a6a5a" />
+        </g>
+      )}
+      {has('bee-house') && (
+        <g transform="translate(18 258)">
+          <rect x="0" y="0" width="22" height="20" rx="3" fill="#e6b65c" />
+          <path d="M-2 0 l 13 -9 l 13 9z" fill="#b5803a" />
+          <circle cx="11" cy="10" r="3" fill="#6b4a1f" />
+          <circle cx="32" cy="2" r="2.5" fill="#f2c94c" />
+        </g>
+      )}
+      {has('lantern') && (
+        <g transform="translate(372 236)">
+          <rect x="2" y="0" width="3" height="34" fill="#6b5a4a" />
+          <rect x="-3" y="-12" width="13" height="14" rx="3" fill="#f6d77c" />
+          {!rain && <circle cx="3.5" cy="-5" r="12" fill="#f6d77c" opacity="0.25" />}
+        </g>
+      )}
+      {has('butterfly') && !rain && (
+        <g>
+          <g transform="translate(170 120)"><ellipse cx="-5" cy="0" rx="6" ry="8" fill="#c9b3e6" /><ellipse cx="5" cy="0" rx="6" ry="8" fill="#c9b3e6" /><rect x="-1" y="-6" width="2" height="12" fill="#5b4b6b" /></g>
+          <g transform="translate(250 160) scale(0.8)"><ellipse cx="-5" cy="0" rx="6" ry="8" fill="#f2c4a6" /><ellipse cx="5" cy="0" rx="6" ry="8" fill="#f2c4a6" /><rect x="-1" y="-6" width="2" height="12" fill="#6b4b3b" /></g>
+        </g>
+      )}
       {rain && (
         <g stroke="#a7bdd2" strokeWidth="2.5" strokeLinecap="round">
           {Array.from({ length: 40 }, (_, i) => (
@@ -78,6 +127,7 @@ export function GardenScene({
   stage,
   rain,
   focusId,
+  unlocked,
   onOpen,
 }: {
   activities: ActivityDef[]
@@ -86,6 +136,7 @@ export function GardenScene({
   stage: number
   rain: boolean
   focusId?: string | null
+  unlocked: Record<string, string>
   onOpen: (id: string) => void
 }) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({})
@@ -95,7 +146,7 @@ export function GardenScene({
 
   return (
     <section aria-labelledby="garden-heading" className="relative overflow-hidden rounded-3xl ring-1 ring-line">
-      <Backdrop stage={stage} rain={rain} />
+      <Backdrop stage={stage} rain={rain} has={(id) => !!unlocked[id]} />
       <div className="relative p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="garden-heading" className="whitespace-nowrap rounded-full bg-white/85 px-3 py-0.5 text-lg font-semibold">
@@ -108,7 +159,8 @@ export function GardenScene({
         {rain && <p className="mt-2 inline-block rounded-full bg-white/85 px-3 py-0.5 text-sm">Rain day: rest is watering every plant</p>}
         <ul className="mt-16 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
           {activities.map((a, i) => {
-            const sp = speciesFor(a, i)
+            const variety = COLLECTION.find((c) => c.plantId === a.id && unlocked[c.id])
+            const sp = speciesFor(a, i, variety)
             const pts = best[a.id] ?? 0
             const lvl = levelOf(pts)
             const s = today[a.id]

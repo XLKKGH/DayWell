@@ -2,6 +2,7 @@ import { CORE_ACTIVITIES } from './activities'
 import { addDays, todayKey } from './dates'
 import type { ActivityStatus, AppData, CheckIn, DayRecord, Goal } from './types'
 import { updateBest } from './garden'
+import { updateUnlocked } from './collection'
 
 const I: ActivityStatus = 'independent'
 const A: ActivityStatus = 'assisted'
@@ -83,7 +84,11 @@ export function createSeedData(): AppData {
     },
     plantBest: {},
     customActivities: [],
+    unlocked: {},
+    harvests: [],
   }
   data.plantBest = updateBest(data, CORE_ACTIVITIES.map((a) => a.id))
+  data.unlocked = updateUnlocked(data, addDays(today, -1))
+  data.harvests = [{ weekStart: addDays(today, -14), date: addDays(today, -8), blooms: 11, help: 9, rain: 1 }]
   return data
 }

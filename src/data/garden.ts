@@ -19,8 +19,10 @@ const CUSTOM_SPECIES: Species[] = [
   { name: 'Poppy', petal: '#f4b6a6', center: '#5b4b49' },
 ]
 
-export function speciesFor(a: ActivityDef, index: number): Species {
-  return SPECIES[a.id] ?? CUSTOM_SPECIES[index % CUSTOM_SPECIES.length]
+/** Optional unlocked varieties (id → petal colour, name) override the base look. */
+export function speciesFor(a: ActivityDef, index: number, variety?: { name: string; petal?: string }): Species {
+  const base = SPECIES[a.id] ?? CUSTOM_SPECIES[index % CUSTOM_SPECIES.length]
+  return variety ? { ...base, name: variety.name, petal: variety.petal ?? base.petal } : base
 }
 
 export const LEVELS = [
@@ -32,13 +34,14 @@ export const LEVELS = [
   { min: 32, name: 'in full bloom' },
 ]
 
-/** On my own = 2 water drops, with help = 1. Not today and rest days never take anything away. */
+/** On my own = 2 drops, with help = 1, a rain day = 1 for every plant. Nothing ever takes drops away. */
 export function plantPoints(data: Pick<AppData, 'days'>, id: string): number {
   let pts = 0
   for (const d of Object.values(data.days)) {
     const s = d.activities[id]
     if (s === 'independent') pts += 2
     else if (s === 'assisted') pts += 1
+    else if (d.restDay) pts += 1 // rain waters every plant that wasn't recorded
   }
   return pts
 }

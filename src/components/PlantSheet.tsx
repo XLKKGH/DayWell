@@ -13,6 +13,7 @@ const CHOICES: { value: ActivityStatus; label: string; effect: string; icon: str
 export function PlantSheet({
   activity,
   index,
+  variety,
   points,
   status,
   reason,
@@ -23,6 +24,7 @@ export function PlantSheet({
 }: {
   activity: ActivityDef | null
   index: number
+  variety?: { name: string; petal?: string }
   points: number
   status?: ActivityStatus
   reason?: NotDoneReason
@@ -40,7 +42,7 @@ export function PlantSheet({
   }, [activity])
 
   if (!activity) return <dialog ref={ref} />
-  const sp = speciesFor(activity, index)
+  const sp = speciesFor(activity, index, variety)
   const lvl = levelOf(points)
   const more = nextLevelIn(points)
 

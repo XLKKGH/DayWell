@@ -15,9 +15,11 @@ It is a demo: all data is stored only in the browser (localStorage), and it ship
 | --- | --- |
 | Home garden | The garden is the home screen. Each daily activity is its own plant; tap it to record On my own (it blooms), With help (it grows a little) or Not today (it waits, never wilts), with an optional reason. Plants grow over time and never shrink |
 | Pip | A hedgehog companion who reacts in one spoken sentence to everything you record |
-| Rain day | Marking a rest day makes it rain: rest waters every plant |
+| Rain day | Marking a rest day makes it rain: every plant gets a drop of water |
 | Plant a new seed | Add your own activity |
-| This week's bouquet | Counts for this week only; nothing resets |
+| Collection | Garden treasures (watering can, friendship bench, butterflies, bee house, bird bath, lantern, pond) and rare plant varieties unlock from what you record and appear in the garden. Pip announces each surprise. Never lost |
+| Garden book | Field guide of your plants, treasures, varieties and past bouquets |
+| Weekly harvest | Gather the week's blooms into a bouquet (Sunday, or any time in the demo) and open the care summary from there. Nothing resets |
 | Check-in | Pain slider 0–10, sleep, fatigue, mood, note with voice input, optional sensations, location, triggers and a question for the care team. Skipped questions stay blank |
 | Goal map | Three levels: Home yard → Path outside → The park. Pip suggests the next level after 5 days on your own in a week; you confirm. Each level opens a new area in the garden |
 | Progress | Summary stats, independence trend, activity calendar, day-by-day table |

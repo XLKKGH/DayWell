@@ -59,5 +59,5 @@ export function thisWeek(data: AppData) {
     done += s.independent + s.assisted
     onOwn += s.independent
   }
-  return { days: dates.length, recorded, done, onOwn, rest }
+  return { weekStart: dates[0], days: dates.length, recorded, done, onOwn, rest }
 }

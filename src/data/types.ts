@@ -64,6 +64,14 @@ export interface Goal {
   history: GoalEvent[]
 }
 
+export interface Harvest {
+  weekStart: string
+  date: string
+  blooms: number
+  help: number
+  rain: number
+}
+
 export interface AppData {
   version: 2
   seededAt: string
@@ -73,6 +81,9 @@ export interface AppData {
   /** Highest growth points ever reached per plant, so plants never shrink. */
   plantBest: Record<string, number>
   customActivities: ActivityDef[]
+  /** Collected decorations and varieties, with the date found. Never removed. */
+  unlocked: Record<string, string>
+  harvests: Harvest[]
   /** Date when flare mode was switched on (only applies that day). */
   flareDate?: string
 }

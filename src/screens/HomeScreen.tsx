@@ -10,6 +10,8 @@ import { didPhrase, getActivities } from '../data/activities'
 import { formatLong, todayKey } from '../data/dates'
 import { LEVELS, levelOf, plantPoints, speciesFor } from '../data/garden'
 import { thisWeek } from '../data/stats'
+import { COLLECTION, varietyFor } from '../data/collection'
+import { BouquetArt } from '../components/Bouquet'
 import { useStore } from '../data/store'
 import type { ActivityStatus, DayRecord, NotDoneReason } from '../data/types'
 
@@ -22,12 +24,16 @@ export function HomeScreen({
   headingRef,
   onOpenGoals,
   onOpenHealing,
+  onOpenBook,
+  onOpenSummary,
 }: {
   headingRef: Ref<HTMLHeadingElement>
   onOpenGoals: () => void
   onOpenHealing: () => void
+  onOpenBook: () => void
+  onOpenSummary: () => void
 }) {
-  const { data, saveDay, addActivity, removeActivity } = useStore()
+  const { data, saveDay, addActivity, removeActivity, harvest } = useStore()
   const announce = useAnnounce()
   const date = todayKey()
   const list = getActivities(data)
@@ -48,6 +54,23 @@ export function HomeScreen({
     if (adding) addRef.current?.focus()
   }, [adding])
 
+  // Surprises: announce anything newly collected, a moment after Pip's first line.
+  const known = useRef<Set<string>>(new Set(Object.keys(data.unlocked)))
+  useEffect(() => {
+    const fresh = COLLECTION.filter((c) => data.unlocked[c.id] && !known.current.has(c.id))
+    if (!fresh.length) return
+    fresh.forEach((c) => known.current.add(c.id))
+    const c = fresh[0]
+    const t = window.setTimeout(
+      () => speakRef.current(`Surprise! ${c.kind === 'variety' ? `A ${c.name.toLowerCase()} appeared` : `A ${c.name.toLowerCase()} appeared in your garden`}. ${c.reason}`),
+      2200,
+    )
+    return () => window.clearTimeout(t)
+  }, [data.unlocked])
+  const harvested = data.harvests.find((h) => h.weekStart === week.weekStart)
+  const isSunday = new Date().getDay() === 0
+  const found = COLLECTION.filter((c) => data.unlocked[c.id]).length
+
   const defaultLine = rec?.restDay
     ? "It's a rain day. Rest waters every plant, so the whole garden is happy."
     : answered === 0
@@ -59,6 +82,13 @@ export function HomeScreen({
   function speak(text: string) {
     setLine(text)
     announce(`Pip says: ${text}`)
+  }
+  const speakRef = useRef(speak)
+  speakRef.current = speak
+
+  function doHarvest() {
+    harvest({ weekStart: week.weekStart, date, blooms: week.onOwn, help: week.done - week.onOwn, rain: week.rest })
+    speak(`What a bouquet! You gathered ${week.onOwn} blooms on your own and ${week.done - week.onOwn} with help this week. Want to show your care team?`)
   }
 
   function baseRecord(): DayRecord {
@@ -75,7 +105,7 @@ export function HomeScreen({
   function choose(id: string, status: ActivityStatus) {
     const idx = list.findIndex((a) => a.id === id)
     const act = list[idx]
-    const sp = speciesFor(act, idx)
+    const sp = speciesFor(act, idx, varietyFor(id, data.unlocked))
     const record = baseRecord()
     record.activities[id] = status
     if (status !== 'not_done') delete record.notDoneReasons![id]
@@ -111,7 +141,7 @@ export function HomeScreen({
     saveDay(record)
     speak(
       record.restDay
-        ? 'A rain day! Rest waters every plant. Rest counts too.'
+        ? 'A rain day! Every plant gets a drop of rain. Rest counts too.'
         : 'The rain has stopped. Come care for a plant whenever you like.',
     )
   }
@@ -143,6 +173,7 @@ export function HomeScreen({
         stage={stage}
         rain={!!rec?.restDay}
         focusId={focusId}
+        unlocked={data.unlocked}
         onOpen={setOpenId}
       />
 
@@ -188,14 +219,52 @@ export function HomeScreen({
 
       <section aria-labelledby="week-heading" className="rounded-3xl border border-line bg-white p-5">
         <h2 id="week-heading" className="text-lg font-semibold">This week's bouquet</h2>
-        <p className="mt-1">
-          <span aria-hidden="true">🌸 </span>
-          {week.onOwn} blooms on my own · <span aria-hidden="true">🌱 </span>
-          {week.done - week.onOwn} with help · <span aria-hidden="true">🌧 </span>
-          {week.rest} rain {week.rest === 1 ? 'day' : 'days'}
+        <div className="flex items-center gap-3">
+          <div className="w-32 shrink-0">
+            <BouquetArt blooms={week.onOwn} help={week.done - week.onOwn} />
+          </div>
+          <div>
+            <p>
+              <span aria-hidden="true">🌸 </span>{week.onOwn} blooms on my own
+            </p>
+            <p>
+              <span aria-hidden="true">🌱 </span>{week.done - week.onOwn} with help
+            </p>
+            <p>
+              <span aria-hidden="true">🌧 </span>{week.rest} rain {week.rest === 1 ? 'day' : 'days'}
+            </p>
+          </div>
+        </div>
+        <p className="text-sm text-muted">
+          {harvested
+            ? `Harvested ${formatLong(harvested.date)}. Nothing resets: next week starts fresh, and your garden keeps everything.`
+            : isSunday
+              ? "It's harvest day! Gather this week's flowers."
+              : 'Harvest day is Sunday. In this demo you can harvest any time. Nothing resets if you miss a day.'}
         </p>
-        <p className="text-sm text-muted">Counted for this week only. Nothing resets if you miss a day.</p>
+        <div className="mt-3 flex flex-col gap-2">
+          {!harvested && (
+            <button type="button" onClick={doHarvest} className="min-h-12 rounded-full bg-ink font-medium text-white">
+              <span aria-hidden="true">💐 </span>Harvest this week's bouquet
+            </button>
+          )}
+          {harvested && (
+            <button type="button" onClick={onOpenSummary} className="min-h-12 rounded-full bg-ink font-medium text-white">
+              Show my care team the summary
+            </button>
+          )}
+        </div>
       </section>
+
+      <button type="button" onClick={onOpenBook} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-left">
+        <span>
+          <span className="block text-sm text-muted">Collection</span>
+          <span className="block font-medium">
+            <span aria-hidden="true">📖 </span>Garden book · {found} of {COLLECTION.length} found
+          </span>
+        </span>
+        <span aria-hidden="true" className="text-xl text-muted">›</span>
+      </button>
 
       <button
         type="button"
@@ -234,6 +303,7 @@ export function HomeScreen({
       <PlantSheet
         activity={openAct}
         index={openIdx}
+        variety={openAct ? varietyFor(openAct.id, data.unlocked) : undefined}
         points={openAct ? data.plantBest[openAct.id] ?? 0 : 0}
         status={openAct ? today[openAct.id] : undefined}
         reason={openAct ? rec?.notDoneReasons?.[openAct.id] : undefined}
